@@ -35,6 +35,8 @@ async def _run(a):
     await fleet.provider.aclose()
     mine = [r for r in rows(fleet.storage, f"{now:%Y-%m-%d}") if r["run_id"] in ids]
     print(format_table(mine))
+    if any(r["status"] == "failed" for r in mine):
+        raise SystemExit(1)
 
 
 def cmd_run(a):
@@ -48,9 +50,12 @@ def _slot_label(session: str, idx: int, stagger_min: float) -> str:
 
 
 async def _window(a):
+    import logging
     from .api import build_runtime
     from .reports import format_table, rows
     from .sheets import SheetsWriter
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
     cfg = load_config(a.config)
     mock = a.mock or a.dry_run
@@ -98,6 +103,8 @@ async def _window(a):
 
     mine = [r for r in rows(fleet.storage, f"{now:%Y-%m-%d}") if r["run_id"] in ids]
     print(format_table(mine))
+    if any(r["status"] == "failed" for r in mine):
+        raise SystemExit(1)
 
 
 def cmd_window(a):

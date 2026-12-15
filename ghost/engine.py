@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import timedelta
 
 from . import geo
 from .models import RouteDef, VehicleSpec, Waypoint
 from .profile import TimeProfile
 from .providers.base import ProviderError
+
+log = logging.getLogger("ghost.engine")
 
 
 class GhostVehicle:
@@ -156,6 +159,7 @@ class GhostVehicle:
         except Exception as e:  # noqa: BLE001
             m["status"] = "failed"
             m["error_message"] = str(e)[:300]
+            log.error("run %s failed: %s", self.run_id, m["error_message"])
         finally:
             m["ended_at"] = clock.now().isoformat()
             self._save()

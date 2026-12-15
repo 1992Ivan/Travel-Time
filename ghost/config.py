@@ -41,14 +41,14 @@ def load_config(path: str = "config/fleet.yaml") -> AppConfig:
         rid: RouteDef(id=rid, name=r.get("name", rid), origin=str(r["origin"]), destination=str(r["destination"]))
         for rid, r in (raw.get("routes") or {}).items()
     }
-    env_origin = os.environ.get("ROUTE_ORIGIN", "").strip()
-    env_dest = os.environ.get("ROUTE_DESTINATION", "").strip()
+    env_origin = os.environ.get("ROUTE_ORIGIN", "").strip().strip('"').strip("'")
+    env_dest = os.environ.get("ROUTE_DESTINATION", "").strip().strip('"').strip("'")
     if env_origin and env_dest:
         if "route_a" in routes:
             routes["route_a"] = RouteDef(id="route_a", name=routes["route_a"].name, origin=env_origin, destination=env_dest)
         if "route_b" in routes:
-            b_orig = os.environ.get("ROUTE_B_ORIGIN", "").strip() or env_dest
-            b_dest = os.environ.get("ROUTE_B_DESTINATION", "").strip() or env_origin
+            b_orig = os.environ.get("ROUTE_B_ORIGIN", "").strip().strip('"').strip("'") or env_dest
+            b_dest = os.environ.get("ROUTE_B_DESTINATION", "").strip().strip('"').strip("'") or env_origin
             routes["route_b"] = RouteDef(id="route_b", name=routes["route_b"].name, origin=b_orig, destination=b_dest)
     schedules = []
     for s in raw.get("schedules") or []:
@@ -66,7 +66,7 @@ def load_config(path: str = "config/fleet.yaml") -> AppConfig:
         settings=settings,
         routes=routes,
         schedules=schedules,
-        api_key=os.environ.get("GOOGLE_MAPS_API_KEY", ""),
+        api_key=os.environ.get("GOOGLE_MAPS_API_KEY", "").strip(),
         sheet_id=os.environ.get("GOOGLE_SHEET_ID", "").strip(),
         service_account_json=os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON", "").strip(),
     )

@@ -6,7 +6,8 @@ from pathlib import Path
 from .storage import Storage
 
 COLS = ["run_id", "batch_id", "route_id", "label", "departure_period", "status", "started_at",
-        "initial_eta_min", "actual_min", "error_min", "reroute_count", "api_calls", "api_failures"]
+        "initial_eta_min", "actual_min", "error_min", "reroute_count", "api_calls", "api_failures",
+        "error_message"]
 
 
 def _min(x):
@@ -25,6 +26,7 @@ def rows(storage: Storage, date: str | None = None, route: str | None = None) ->
             "initial_eta_min": _min(m.get("initial_eta_s")), "actual_min": _min(m.get("actual_duration_s")),
             "error_min": _min(m.get("error_s")), "reroute_count": m.get("reroute_count", 0),
             "api_calls": m.get("api_calls", 0), "api_failures": m.get("api_failures", 0),
+            "error_message": m.get("error_message") or "",
         })
     out.sort(key=lambda r: str(r["started_at"]))
     return out
