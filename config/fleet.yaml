@@ -1,0 +1,31 @@
+settings:
+  dt_seconds: 120
+  routing_preference: TRAFFIC_AWARE   # or TRAFFIC_AWARE_OPTIMAL (slower, pricier)
+  max_concurrent_vehicles: 10
+  max_inflight_requests: 4
+  monthly_call_budget: 4500
+  est_trip_minutes: 60
+  data_dir: data
+  language_code: zh-CN
+
+routes:
+  demo:   # coordinates only -> usable with --mock
+    name: Demo (Singapore)
+    origin: "1.3521,103.8198"
+    destination: "1.3644,103.9915"
+  route_a:
+    name: Route A
+    origin: "REPLACE_ME origin address or lat,lng"
+    destination: "REPLACE_ME destination address or lat,lng"
+  route_b:
+    name: Route B
+    origin: "REPLACE_ME origin address or lat,lng"
+    destination: "REPLACE_ME destination address or lat,lng"
+
+# Each schedule = one departure. Overlapping trips are fine (they run concurrently).
+# To enable: fill in the route addresses above, then set enabled: true.
+schedules:
+  - { id: a_0800, cron: "0 8 * * 1-5",  period: Peak_Morning, enabled: false, vehicles: [ { route: route_a } ] }
+  - { id: a_0830, cron: "30 8 * * 1-5", period: Peak_Morning, enabled: false, vehicles: [ { route: route_a } ] }
+  - { id: a_0900, cron: "0 9 * * 1-5",  period: Peak_Morning, enabled: false, vehicles: [ { route: route_a } ] }
+  - { id: b_0815, cron: "15 8 * * 1-5", period: Peak_Morning, enabled: false, vehicles: [ { route: route_b } ] }

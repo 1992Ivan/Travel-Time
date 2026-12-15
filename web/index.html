@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Ghost Vehicle</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body>
+<header>
+  <h1>Ghost Vehicle</h1>
+  <nav><button id="tab-live" class="on">实时 Live</button><button id="tab-hist">历史 History</button></nav>
+  <span id="status"></span>
+</header>
+<div id="banner" hidden></div>
+<main id="live">
+  <section id="left">
+    <div id="map"></div>
+    <div id="chart-wrap"><canvas id="chart"></canvas></div>
+  </section>
+  <aside>
+    <form id="launch">
+      <select id="route"></select>
+      <input id="label" placeholder="label">
+      <input id="count" type="number" min="1" max="10" value="1" title="vehicles">
+      <input id="stagger" type="number" min="0" value="0" title="stagger (min, sim time)">
+      <button>Launch</button>
+    </form>
+    <div id="cards"></div>
+  </aside>
+</main>
+<main id="hist" hidden>
+  <div><input type="date" id="hdate"><button id="hload">Load</button></div>
+  <div id="hlist"></div>
+  <div id="hchart-wrap"><canvas id="hchart"></canvas></div>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

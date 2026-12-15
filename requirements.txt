@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+httpx
+apscheduler>=3.10,<4
+polyline
+shapely
+pyyaml
+python-dotenv
+pytest
+pytest-asyncio
