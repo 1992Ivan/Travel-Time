@@ -25,7 +25,13 @@ async def _run(a):
              for i in range(a.vehicles)]
     now = fleet.clock.now()
     ids = fleet.launch(specs, f"{now:%Y%m%d-%H%M%S}-cli", "Manual")
-    await fleet.wait_all()
+    if a.max_minutes:
+        try:
+            await asyncio.wait_for(fleet.wait_all(), timeout=a.max_minutes * 60)
+        except asyncio.TimeoutError:
+            await fleet.shutdown()
+    else:
+        await fleet.wait_all()
     await fleet.provider.aclose()
     mine = [r for r in rows(fleet.storage, f"{now:%Y-%m-%d}") if r["run_id"] in ids]
     print(format_table(mine))
@@ -33,6 +39,69 @@ async def _run(a):
 
 def cmd_run(a):
     asyncio.run(_run(a))
+
+
+def _slot_label(session: str, idx: int, stagger_min: float) -> str:
+    base_min = 7 * 60 if session == "morning" else 16 * 60 + 30
+    total = int(round(base_min + idx * stagger_min)) % (24 * 60)
+    return f"{total // 60:02d}:{total % 60:02d}"
+
+
+async def _window(a):
+    from .api import build_runtime
+    from .reports import format_table, rows
+    from .sheets import SheetsWriter
+
+    cfg = load_config(a.config)
+    mock = a.mock or a.dry_run
+    speed = 600.0 if a.dry_run and a.speed == 1.0 else a.speed
+    no_sheets = a.no_sheets or a.dry_run
+    vehicles = a.vehicles if a.vehicles is not None else (6 if a.session == "morning" else 8)
+    max_minutes = a.max_minutes if a.max_minutes is not None else (240.0 if a.session == "morning" else 300.0)
+    route_id = "route_a" if a.session == "morning" else "route_b"
+    period = "Peak_Morning" if a.session == "morning" else "Peak_Evening"
+
+    rdef = cfg.routes.get(route_id)
+    if a.dry_run and rdef and (rdef.origin.startswith("SET_IN_ENV") or rdef.origin.startswith("REPLACE_ME")):
+        route_id = "demo"
+
+    fleet = build_runtime(cfg, mock, speed)
+    fleet.storage.recover_interrupted()
+
+    sheets = None
+    if not no_sheets and cfg.sheet_id and cfg.service_account_json:
+        sheets = SheetsWriter(cfg.sheet_id, cfg.service_account_json)
+        remote_used = sheets.month_calls()
+        local_used = fleet.storage.month_calls()
+        if remote_used > local_used:
+            fleet.storage.add_usage(remote_used - local_used)
+        sheets.start_consumer(fleet.bus)
+
+    specs = [
+        VehicleSpec(
+            route_id=route_id,
+            label=_slot_label(a.session, i, a.stagger),
+            start_delay_s=i * a.stagger * 60,
+        )
+        for i in range(vehicles)
+    ]
+    now = fleet.clock.now()
+    ids = fleet.launch(specs, f"{now:%Y%m%d-%H%M%S}-{a.session}", period)
+    try:
+        await asyncio.wait_for(fleet.wait_all(), timeout=max_minutes * 60)
+    except asyncio.TimeoutError:
+        await fleet.shutdown()
+    finally:
+        if sheets is not None:
+            await sheets.stop_and_flush()
+        await fleet.provider.aclose()
+
+    mine = [r for r in rows(fleet.storage, f"{now:%Y-%m-%d}") if r["run_id"] in ids]
+    print(format_table(mine))
+
+
+def cmd_window(a):
+    asyncio.run(_window(a))
 
 
 async def _probe(a):
@@ -79,6 +148,7 @@ def main(argv=None):
     r.add_argument("--label", default="")
     r.add_argument("--mock", action="store_true")
     r.add_argument("--speed", type=float, default=1.0)
+    r.add_argument("--max-minutes", type=float, default=None, help="stop cleanly after N minutes")
     r.set_defaults(fn=cmd_run)
     pr = sub.add_parser("probe")
     pr.add_argument("--route", required=True)
@@ -87,6 +157,16 @@ def main(argv=None):
     rp.add_argument("--date")
     rp.add_argument("--route")
     rp.set_defaults(fn=cmd_report)
+    w = sub.add_parser("window")
+    w.add_argument("--session", required=True, choices=["morning", "evening"])
+    w.add_argument("--vehicles", type=int, default=None)
+    w.add_argument("--stagger", type=float, default=30.0)
+    w.add_argument("--max-minutes", type=float, default=None)
+    w.add_argument("--mock", action="store_true")
+    w.add_argument("--speed", type=float, default=1.0)
+    w.add_argument("--dry-run", action="store_true")
+    w.add_argument("--no-sheets", action="store_true")
+    w.set_defaults(fn=cmd_window)
     a = p.parse_args(argv)
     a.fn(a)
 

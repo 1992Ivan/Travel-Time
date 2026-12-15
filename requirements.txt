@@ -8,3 +8,5 @@ pyyaml
 python-dotenv
 pytest
 pytest-asyncio
+gspread
+google-auth

@@ -1,0 +1,54 @@
+name: Morning Ghost Vehicle Simulation
+
+on:
+  schedule:
+    # Mon-Fri 07:00 MYT (UTC+8) = Sun-Thu 23:00 UTC
+    - cron: '0 23 * * 0-4'
+  workflow_dispatch:
+    inputs:
+      vehicles:
+        description: 'Number of staggered vehicles'
+        required: false
+        default: '6'
+      stagger:
+        description: 'Minutes between departures'
+        required: false
+        default: '30'
+      max_minutes:
+        description: 'Max window duration (minutes)'
+        required: false
+        default: '240'
+      dry_run:
+        description: 'Run in mock fast-forward dry-run mode'
+        type: boolean
+        default: false
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 255
+    env:
+      TZ: Asia/Kuala_Lumpur
+      GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+      GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+      ROUTE_ORIGIN: ${{ secrets.ROUTE_ORIGIN }}
+      ROUTE_DESTINATION: ${{ secrets.ROUTE_DESTINATION }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: Run morning simulation window
+        run: |
+          FLAGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            FLAGS="--dry-run"
+          fi
+          python -m ghost window --session morning \
+            --vehicles "${{ inputs.vehicles || '6' }}" \
+            --stagger "${{ inputs.stagger || '30' }}" \
+            --max-minutes "${{ inputs.max_minutes || '240' }}" \
+            $FLAGS

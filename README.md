@@ -30,7 +30,38 @@ Keep the machine awake while a trip is running (sleep interrupts runs, which are
 - `reports/` - aggregated CSV from `ghost report`
 
 ## Cost
-~26 calls per 1 h trip at dt=120 s. Routes API traffic-aware requests fall in the Pro tier (free cap ~5,000/month;
-verify in Cloud Console). `monthly_call_budget` in `fleet.yaml` blocks launches that would exceed it.
+~17 calls per 50 min trip at `dt_seconds: 180`. With 14 weekday trips/day (~308/month), total usage is ~5,200 calls/month. `monthly_call_budget: 6000` in `fleet.yaml` guards against unexpected overruns (and syncs from the Google Sheet `runs` tab on GitHub Actions).
+
+## GitHub Actions + Google Sheets (Headless Cloud Mode)
+
+Run automatically on weekdays without keeping your PC on (Malaysia Time UTC+8: morning 07:00–09:30 × 6 staggered vehicles; evening 16:30–20:00 × 8 staggered vehicles).
+
+1. **Google Cloud Console**:
+   - Enable **Routes API** and **Google Sheets API**.
+   - Create a **Service Account** (IAM & Admin → Service Accounts), create a JSON key, and download it.
+2. **Google Sheet**:
+   - Create a private Google Sheet, copy its Sheet ID from the URL (`https://docs.google.com/spreadsheets/d/<SHEET_ID>/edit`).
+   - Click **Share** and add the Service Account's `client_email` as **Editor**.
+   - The simulator automatically creates two tabs: `ticks` (3-min step logs) and `runs` (trip summaries + monthly API usage).
+3. **GitHub Repository Secrets** (Settings → Secrets and variables → Actions):
+   - `GOOGLE_MAPS_API_KEY`: your `AIza...` Google Maps API key
+   - `GOOGLE_SERVICE_ACCOUNT_JSON`: full contents of the Service Account JSON file
+   - `GOOGLE_SHEET_ID`: your Google Sheet ID
+   - `ROUTE_ORIGIN`: morning origin (`lat,lng` or address)
+   - `ROUTE_DESTINATION`: morning destination (`route_b` automatically reverses `DESTINATION -> ORIGIN`)
+4. **Privacy check before pushing to a Public Repo**:
+   - `config/fleet.yaml` stores placeholders (`SET_IN_ENV_OR_SECRET`). If earlier local git commits contained your real coordinates, reset git history before pushing publicly:
+     ```powershell
+     Remove-Item -Recurse -Force .git
+     git init
+     git add -A
+     git commit -m "Initial public commit"
+     ```
+5. **Manual testing from GitHub**:
+   - Go to **Actions → Morning/Evening Ghost Vehicle Simulation → Run workflow** (`workflow_dispatch`) to run a manual test (e.g. `vehicles: 2`, `max_minutes: 10`, or `dry_run: true`).
+   - Local dry-run test:
+     ```powershell
+     .venv\Scripts\python.exe -m ghost window --session morning --dry-run
+     ```
 
 See `docs/DESIGN.md`.
