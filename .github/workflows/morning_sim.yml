@@ -1,9 +1,6 @@
 name: Morning Ghost Vehicle Simulation
 
 on:
-  schedule:
-    # Mon-Fri 07:00 MYT (UTC+8) = Sun-Thu 23:00 UTC
-    - cron: '0 23 * * 0-4'
   workflow_dispatch:
     inputs:
       vehicles:
