@@ -49,6 +49,15 @@ def _slot_label(session: str, idx: int, stagger_min: float) -> str:
     return f"{total // 60:02d}:{total % 60:02d}"
 
 
+def _align_target(now, start_at: str | None):
+    if not start_at:
+        return None
+    hh, mm = map(int, start_at.split(":"))
+    target = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    wait_s = (target - now).total_seconds()
+    return target if 0 < wait_s <= 3600 else None
+
+
 async def _window(a):
     import logging
     from .api import build_runtime
@@ -72,6 +81,12 @@ async def _window(a):
 
     fleet = build_runtime(cfg, mock, speed)
     fleet.storage.recover_interrupted()
+
+    if not a.dry_run:
+        target = _align_target(fleet.clock.now(), a.start_at)
+        if target is not None:
+            logging.info("Waiting until scheduled start %s", target.isoformat())
+            await fleet.clock.sleep_until(target)
 
     sheets = None
     if not no_sheets and cfg.sheet_id and cfg.service_account_json:
@@ -173,6 +188,7 @@ def main(argv=None):
     w.add_argument("--speed", type=float, default=1.0)
     w.add_argument("--dry-run", action="store_true")
     w.add_argument("--no-sheets", action="store_true")
+    w.add_argument("--start-at", default=None, help="align first departure to HH:MM (if within 1h)")
     w.set_defaults(fn=cmd_window)
     a = p.parse_args(argv)
     a.fn(a)

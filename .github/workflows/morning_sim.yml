@@ -2,8 +2,8 @@ name: Morning Ghost Vehicle Simulation
 
 on:
   schedule:
-    # Mon-Fri 07:00 MYT (UTC+8) = Sun-Thu 23:00 UTC
-    - cron: '0 23 * * 0-4'
+    # Mon-Fri 06:47 MYT (UTC+8) = Sun-Thu 22:47 UTC (off-peak minute; waits until 07:00 MYT)
+    - cron: '47 22 * * 0-4'
   workflow_dispatch:
     inputs:
       vehicles:
@@ -26,7 +26,7 @@ on:
 jobs:
   simulate:
     runs-on: ubuntu-latest
-    timeout-minutes: 255
+    timeout-minutes: 265
     env:
       TZ: Asia/Kuala_Lumpur
       GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
@@ -46,6 +46,8 @@ jobs:
           FLAGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             FLAGS="--dry-run"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            FLAGS="--start-at 07:00"
           fi
           python -m ghost window --session morning \
             --vehicles "${{ inputs.vehicles || '6' }}" \

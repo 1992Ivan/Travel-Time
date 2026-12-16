@@ -1,3 +1,6 @@
+from datetime import datetime, timedelta, timezone
+
+from ghost.__main__ import _align_target
 from ghost.config import load_config
 
 
@@ -13,3 +16,12 @@ def test_env_route_override(monkeypatch):
     assert cfg.routes["route_b"].origin == "2.2000,100.2000"
     assert cfg.routes["route_b"].destination == "1.1000,100.1000"
     assert cfg.sheet_id == "abc123"
+
+
+def test_align_target():
+    myt = timezone(timedelta(hours=8))
+    early = datetime(2026, 12, 16, 6, 47, 0, tzinfo=myt)
+    assert _align_target(early, "07:00") == datetime(2026, 12, 16, 7, 0, 0, tzinfo=myt)
+    late = datetime(2026, 12, 16, 7, 5, 0, tzinfo=myt)
+    assert _align_target(late, "07:00") is None
+    assert _align_target(early, None) is None
