@@ -31,6 +31,8 @@ jobs:
       GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
       ROUTE_ORIGIN: ${{ secrets.ROUTE_ORIGIN }}
       ROUTE_DESTINATION: ${{ secrets.ROUTE_DESTINATION }}
+      ROUTE2_ORIGIN: ${{ secrets.ROUTE2_ORIGIN }}
+      ROUTE2_DESTINATION: ${{ secrets.ROUTE2_DESTINATION }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

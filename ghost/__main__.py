@@ -72,12 +72,19 @@ async def _window(a):
     no_sheets = a.no_sheets or a.dry_run
     vehicles = a.vehicles if a.vehicles is not None else (6 if a.session == "morning" else 8)
     max_minutes = a.max_minutes if a.max_minutes is not None else (240.0 if a.session == "morning" else 300.0)
-    route_id = "route_a" if a.session == "morning" else "route_b"
+    primary_id = "route_a" if a.session == "morning" else "route_b"
+    secondary_id = "route_c" if a.session == "morning" else "route_d"
     period = "Peak_Morning" if a.session == "morning" else "Peak_Evening"
 
-    rdef = cfg.routes.get(route_id)
-    if a.dry_run and rdef and (rdef.origin.startswith("SET_IN_ENV") or rdef.origin.startswith("REPLACE_ME")):
-        route_id = "demo"
+    def _is_configured(rid: str) -> bool:
+        rd = cfg.routes.get(rid)
+        return bool(rd and not rd.origin.startswith("SET_IN_ENV") and not rd.origin.startswith("REPLACE_ME"))
+
+    route_ids = [primary_id]
+    if _is_configured(secondary_id):
+        route_ids.append(secondary_id)
+    if a.dry_run and not _is_configured(primary_id):
+        route_ids = ["demo"]
 
     fleet = build_runtime(cfg, mock, speed)
     fleet.storage.recover_interrupted()
@@ -99,10 +106,11 @@ async def _window(a):
 
     specs = [
         VehicleSpec(
-            route_id=route_id,
+            route_id=rid,
             label=_slot_label(a.session, i, a.stagger),
             start_delay_s=i * a.stagger * 60,
         )
+        for rid in route_ids
         for i in range(vehicles)
     ]
     now = fleet.clock.now()

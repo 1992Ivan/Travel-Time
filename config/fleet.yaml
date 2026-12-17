@@ -1,9 +1,9 @@
 settings:
   dt_seconds: 180
   routing_preference: TRAFFIC_AWARE   # or TRAFFIC_AWARE_OPTIMAL (slower, pricier)
-  max_concurrent_vehicles: 10
+  max_concurrent_vehicles: 20
   max_inflight_requests: 4
-  monthly_call_budget: 6000
+  monthly_call_budget: 15000
   est_trip_minutes: 60
   data_dir: data
   language_code: zh-CN
@@ -19,6 +19,14 @@ routes:
     destination: "SET_IN_ENV_OR_SECRET"
   route_b:
     name: Route B
+    origin: "SET_IN_ENV_OR_SECRET"
+    destination: "SET_IN_ENV_OR_SECRET"
+  route_c:
+    name: Route C (Morning 2)
+    origin: "SET_IN_ENV_OR_SECRET"
+    destination: "SET_IN_ENV_OR_SECRET"
+  route_d:
+    name: Route D (Evening 2)
     origin: "SET_IN_ENV_OR_SECRET"
     destination: "SET_IN_ENV_OR_SECRET"
 

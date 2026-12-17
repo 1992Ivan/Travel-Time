@@ -50,6 +50,13 @@ def load_config(path: str = "config/fleet.yaml") -> AppConfig:
             b_orig = os.environ.get("ROUTE_B_ORIGIN", "").strip().strip('"').strip("'") or env_dest
             b_dest = os.environ.get("ROUTE_B_DESTINATION", "").strip().strip('"').strip("'") or env_origin
             routes["route_b"] = RouteDef(id="route_b", name=routes["route_b"].name, origin=b_orig, destination=b_dest)
+    env2_origin = os.environ.get("ROUTE2_ORIGIN", "").strip().strip('"').strip("'")
+    env2_dest = os.environ.get("ROUTE2_DESTINATION", "").strip().strip('"').strip("'")
+    if env2_origin and env2_dest:
+        if "route_c" in routes:
+            routes["route_c"] = RouteDef(id="route_c", name=routes["route_c"].name, origin=env2_origin, destination=env2_dest)
+        if "route_d" in routes:
+            routes["route_d"] = RouteDef(id="route_d", name=routes["route_d"].name, origin=env2_dest, destination=env2_origin)
     schedules = []
     for s in raw.get("schedules") or []:
         sd = ScheduleDef(
